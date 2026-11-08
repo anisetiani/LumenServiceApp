@@ -4,25 +4,22 @@ namespace App\Http\Controllers;
 
 use App\Models\Post;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 
 class PostsController extends Controller
 {
-    // field yang ditampilkan di XML
+    
     private $fields = ['id', 'title', 'status', 'content', 'user_id', 'created_at', 'updated_at'];
-
-    // validasi Accept Header
     private function acceptOk($accept)
     {
         return $accept === 'application/json' || $accept === 'application/xml';
     }
 
-    // validasi Content-Type Header
     private function contentTypeOk(Request $request)
     {
         return $request->header('Content-Type') === 'application/json';
     }
 
-    // isi satu node XML dari satu post
     private function fillXml($node, $post)
     {
         foreach ($this->fields as $f) {
@@ -30,7 +27,6 @@ class PostsController extends Controller
         }
     }
 
-    // response satu post (json / xml)
     private function postResponse($post, $accept, $status = 200)
     {
         if ($accept === 'application/json') {
@@ -43,7 +39,6 @@ class PostsController extends Controller
         return response($xml->asXML(), $status)->header('Content-Type', 'application/xml');
     }
 
-    // response pesan sederhana (json / xml), dipakai untuk delete
     private function messageResponse($data, $accept, $status = 200)
     {
         if ($accept === 'application/json') {
@@ -59,6 +54,7 @@ class PostsController extends Controller
     }
 
     // GET /posts
+        // GET /posts
     public function index(Request $request)
     {
         $accept = $request->header('Accept');
@@ -67,10 +63,22 @@ class PostsController extends Controller
             return response('Not Acceptable!', 406);
         }
 
-        $posts = Post::OrderBy("id", "DESC")->paginate(10);
+        $posts = Post::OrderBy("id", "DESC")->paginate(2);
 
         if ($accept === 'application/json') {
-            return response()->json($posts->items(), 200);
+            $p = $posts->toArray();
+
+            $response = [
+                "total_count" => $p["total"],
+                "limit" => $p["per_page"],
+                "pagination" => [
+                    "next_page" => $p["next_page_url"],
+                    "current_page" => $p["current_page"]
+                ],
+                "data" => $p["data"]
+            ];
+
+            return response()->json($response, 200);
         }
 
         $xml = new \SimpleXMLElement('<posts/>');
@@ -89,23 +97,40 @@ class PostsController extends Controller
     }
 
     // POST /posts
-    public function store(Request $request)
-    {
-        $accept = $request->header('Accept');
+           // POST /posts
+       public function store(Request $request)
+       {
+           $accept = $request->header('Accept');
 
-        if (!$this->acceptOk($accept)) {
-            return response('Not Acceptable!', 406);
-        }
+           if (!$this->acceptOk($accept)) {
+               return response('Not Acceptable!', 406);
+           }
 
-        if (!$this->contentTypeOk($request)) {
-            return response('Unsupported Media Type', 415);
-        }
+           if (!$this->contentTypeOk($request)) {
+               return response('Unsupported Media Type', 415);
+           }
 
-        $input = $request->all();
-        $post = Post::create($input);
+           $input = $request->all();
 
-        return $this->postResponse($post, $accept, 200);
-    }
+           // validation
+           $validationRules = [
+               'title' => 'required|min:5',
+               'content' => 'required|min:10',
+               'status' => 'required|in:draft,published',
+               'user_id' => 'required|exists:users,id'
+           ];
+
+           $validator = Validator::make($input, $validationRules);
+
+           if ($validator->fails()) {
+               return response()->json($validator->errors(), 400);
+           }
+           // validation end
+
+           $post = Post::create($input);
+
+           return $this->postResponse($post, $accept, 200);
+       }
 
     // GET /post/{id}
     public function show(Request $request, $id)
@@ -126,6 +151,7 @@ class PostsController extends Controller
     }
 
     // PUT /post/{id}
+        // PUT /post/{id}
     public function update(Request $request, $id)
     {
         $accept = $request->header('Accept');
@@ -138,13 +164,29 @@ class PostsController extends Controller
             return response('Unsupported Media Type', 415);
         }
 
+        $input = $request->all();
+
         $post = Post::find($id);
 
         if (!$post) {
             abort(404);
         }
 
-        $input = $request->all();
+        // validation
+        $validationRules = [
+            'title' => 'required|min:5',
+            'content' => 'required|min:10',
+            'status' => 'required|in:draft,published',
+            'user_id' => 'required|exists:users,id'
+        ];
+
+        $validator = Validator::make($input, $validationRules);
+
+        if ($validator->fails()) {
+            return response()->json($validator->errors(), 400);
+        }
+        // validation end
+
         $post->fill($input);
         $post->save();
 
