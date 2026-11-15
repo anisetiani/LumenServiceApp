@@ -29,15 +29,6 @@ $router->get('/scores', ['middleware' => 'login', function () {
     return "<h1>Selamat</h1><p>Nilai anda 100</p>";
 }]);
 
-$router->get('posts', 'PostsController@index');
-$router->get('posts/status/{status}', 'PostsController@byStatus');
-$router->get('posts/{id}', 'PostsController@show');
-$router->post('posts', 'PostsController@store');
-$router->put('posts/{id}', 'PostsController@update');
-$router->delete('posts/{id}', 'PostsController@destroy');
-$router->get('/post/{id}', 'PostsController@show');
-$router->put('/post/{id}', 'PostsController@update');
-$router->delete('/post/{id}', 'PostsController@destroy');
 $router->get('authors', 'AuthorsController@index');
 $router->get('authors/{id}', 'AuthorsController@show');
 $router->post('authors', 'AuthorsController@store');
@@ -58,9 +49,27 @@ $router->get('tags/{id}', 'TagsController@show');
 $router->post('tags', 'TagsController@store');
 $router->put('tags/{id}', 'TagsController@update');
 $router->delete('tags/{id}', 'TagsController@destroy');
-// Book
-$router->get('/books', 'BooksController@index');
-$router->post('/books', 'BooksController@store');
-$router->get('/book/{id}', 'BooksController@show');
-$router->put('/book/{id}', 'BooksController@update');
-$router->delete('/book/{id}', 'BooksController@destroy');
+
+// authentication
+$router->group(['prefix' => 'auth'], function () use ($router) {
+    $router->post('/register', 'AuthController@register');
+    $router->post('/login', 'AuthController@login');
+});
+
+// Post dan Book (harus login)
+$router->group(['middleware' => ['auth']], function () use ($router) {
+    // Post
+    $router->get('/posts', 'PostsController@index');
+    $router->get('/posts/status/{status}', 'PostsController@byStatus');
+    $router->post('/posts', 'PostsController@store');
+    $router->get('/post/{id}', 'PostsController@show');
+    $router->put('/post/{id}', 'PostsController@update');
+    $router->delete('/post/{id}', 'PostsController@destroy');
+
+    // Book (tantangan)
+    $router->get('/books', 'BooksController@index');
+    $router->post('/books', 'BooksController@store');
+    $router->get('/book/{id}', 'BooksController@show');
+    $router->put('/book/{id}', 'BooksController@update');
+    $router->delete('/book/{id}', 'BooksController@destroy');
+});
