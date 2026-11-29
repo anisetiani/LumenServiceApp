@@ -6,11 +6,12 @@ use App\Models\Post;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 class PostsController extends Controller
 {
-    
     private $fields = ['id', 'title', 'status', 'content', 'user_id', 'created_at', 'updated_at'];
+
     private function acceptOk($accept)
     {
         return $accept === 'application/json' || $accept === 'application/xml';
@@ -54,8 +55,17 @@ class PostsController extends Controller
         return response($xml->asXML(), $status)->header('Content-Type', 'application/xml');
     }
 
+    // response 403
+    private function forbidden()
+    {
+        return response()->json([
+            'success' => false,
+            'status' => 403,
+            'message' => 'You are unauthorized'
+        ], 403);
+    }
+
     // GET /posts
-        // GET /posts
     public function index(Request $request)
     {
         $accept = $request->header('Accept');
@@ -64,7 +74,19 @@ class PostsController extends Controller
             return response('Not Acceptable!', 406);
         }
 
-        $posts = Post::where('user_id', Auth::user()->id)->OrderBy("id", "DESC")->paginate(2);
+        // authorization
+        if (Gate::denies('read-post')) {
+            return $this->forbidden();
+        }
+
+        if (Auth::user()->role === 'admin') {
+            // kalau admin, akan query semua posts record
+            $posts = Post::OrderBy("id", "DESC")->paginate(2);
+        } else {
+            // kalau bukan admin, hanya post sesuai user id yang login
+            $posts = Post::where(['user_id' => Auth::user()->id])->OrderBy("id", "DESC")->paginate(2);
+        }
+        // authorization end
 
         if ($accept === 'application/json') {
             $p = $posts->toArray();
@@ -98,40 +120,45 @@ class PostsController extends Controller
     }
 
     // POST /posts
-           // POST /posts
-       public function store(Request $request)
-       {
-           $accept = $request->header('Accept');
+    public function store(Request $request)
+    {
+        $accept = $request->header('Accept');
 
-           if (!$this->acceptOk($accept)) {
-               return response('Not Acceptable!', 406);
-           }
+        if (!$this->acceptOk($accept)) {
+            return response('Not Acceptable!', 406);
+        }
 
-           if (!$this->contentTypeOk($request)) {
-               return response('Unsupported Media Type', 415);
-           }
+        if (!$this->contentTypeOk($request)) {
+            return response('Unsupported Media Type', 415);
+        }
 
-           $input = $request->all();
+        // authorization
+        if (Gate::denies('create-post')) {
+            return $this->forbidden();
+        }
+        // authorization end
 
-           // validation
-           $validationRules = [
-               'title' => 'required|min:5',
-               'content' => 'required|min:10',
-               'status' => 'required|in:draft,published',
-               'user_id' => 'required|exists:users,id'
-           ];
+        $input = $request->all();
 
-           $validator = Validator::make($input, $validationRules);
+        // validation
+        $validationRules = [
+            'title' => 'required|min:5',
+            'content' => 'required|min:10',
+            'status' => 'required|in:draft,published',
+            'user_id' => 'required|exists:users,id'
+        ];
 
-           if ($validator->fails()) {
-               return response()->json($validator->errors(), 400);
-           }
-           // validation end
+        $validator = Validator::make($input, $validationRules);
 
-           $post = Post::create($input);
+        if ($validator->fails()) {
+            return response()->json($validator->errors(), 400);
+        }
+        // validation end
 
-           return $this->postResponse($post, $accept, 200);
-       }
+        $post = Post::create($input);
+
+        return $this->postResponse($post, $accept, 200);
+    }
 
     // GET /post/{id}
     public function show(Request $request, $id)
@@ -148,11 +175,16 @@ class PostsController extends Controller
             abort(404);
         }
 
+        // authorization
+        if (Gate::denies('show-post', $post)) {
+            return $this->forbidden();
+        }
+        // authorization end
+
         return $this->postResponse($post, $accept, 200);
     }
 
     // PUT /post/{id}
-        // PUT /post/{id}
     public function update(Request $request, $id)
     {
         $accept = $request->header('Accept');
@@ -172,6 +204,13 @@ class PostsController extends Controller
         if (!$post) {
             abort(404);
         }
+
+        // authorization
+        // check if current user is authorized to do this action
+        if (Gate::denies('update-post', $post)) {
+            return $this->forbidden();
+        }
+        // authorization end
 
         // validation
         $validationRules = [
@@ -208,6 +247,12 @@ class PostsController extends Controller
         if (!$post) {
             abort(404);
         }
+
+        // authorization
+        if (Gate::denies('delete-post', $post)) {
+            return $this->forbidden();
+        }
+        // authorization end
 
         $post->delete();
 

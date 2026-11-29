@@ -73,3 +73,9 @@ $router->group(['middleware' => ['auth']], function () use ($router) {
     $router->put('/book/{id}', 'BooksController@update');
     $router->delete('/book/{id}', 'BooksController@destroy');
 });
+
+// Public user (tanpa login)
+$router->group(['prefix' => 'public', 'namespace' => 'Public'], function () use ($router) {
+    $router->get('/posts', 'PostsController@index');
+    $router->get('/post/{id}', 'PostsController@show');
+});
