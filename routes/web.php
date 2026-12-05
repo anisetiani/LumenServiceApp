@@ -56,7 +56,7 @@ $router->group(['prefix' => 'auth'], function () use ($router) {
     $router->post('/login', 'AuthController@login');
 });
 
-// Post dan Book (harus login)
+// Post, Book, Comment (harus login)
 $router->group(['middleware' => ['auth']], function () use ($router) {
     // Post
     $router->get('/posts', 'PostsController@index');
@@ -72,10 +72,16 @@ $router->group(['middleware' => ['auth']], function () use ($router) {
     $router->get('/book/{id}', 'BooksController@show');
     $router->put('/book/{id}', 'BooksController@update');
     $router->delete('/book/{id}', 'BooksController@destroy');
+
+    // Comment per post (tantangan relationship)
+    $router->post('/posts/{postId}/comments', 'CommentsController@storeByPost');
+
+    $router->get('/profile', 'ProfilesController@show');
+    $router->post('/profile', 'ProfilesController@store');
 });
 
-// Public user (tanpa login)
-$router->group(['prefix' => 'public', 'namespace' => 'Public'], function () use ($router) {
-    $router->get('/posts', 'PostsController@index');
-    $router->get('/post/{id}', 'PostsController@show');
-});
+// public routing (tanpa login)
+$router->get('/public/posts', 'PublicController\PostsController@index');
+$router->get('/public/post/{id}', 'PublicController\PostsController@show');
+$router->get('/public/post/{postId}/comments', 'CommentsController@indexByPost');
+

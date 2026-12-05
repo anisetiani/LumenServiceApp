@@ -31,4 +31,23 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
     {
         return [];
     }
+
+        /** -----Relationship----- */
+    /**
+     * Get the posts for the user.
+     */
+    public function posts()
+    {
+        return $this->hasMany('App\Models\Post');
+    }
+
+        public function comments()
+    {
+        return $this->hasMany('App\Models\Comment');
+    }
+
+        public function profile()
+    {
+        return $this->hasOne('App\Models\Profile');
+    }
 }
