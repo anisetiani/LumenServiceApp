@@ -6,9 +6,16 @@ use Illuminate\Database\Eloquent\Model;
 
 class Profile extends Model
 {
-    protected $fillable = ['user_id', 'full_name', 'phone', 'address', 'bio'];
+    // define column name
+    protected $fillable = array('user_id', 'first_name', 'last_name', 'summary', 'image');
+
+    // untuk melakukan update field created_at dan updated_at secara otomatis
+    public $timestamps = true;
 
     /** -----Relationship----- */
+    /**
+     * Get the user for the profile.
+     */
     public function user()
     {
         return $this->belongsTo('App\Models\User');

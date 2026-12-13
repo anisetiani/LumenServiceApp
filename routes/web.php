@@ -76,12 +76,21 @@ $router->group(['middleware' => ['auth']], function () use ($router) {
     // Comment per post (tantangan relationship)
     $router->post('/posts/{postId}/comments', 'CommentsController@storeByPost');
 
-    $router->get('/profile', 'ProfilesController@show');
-    $router->post('/profile', 'ProfilesController@store');
+     // Profile (upload media)
+    $router->post('/profiles', 'ProfilesController@store');
+    // Upload image post (tantangan upload media)
+    $router->post('/post/{id}/image', 'PostImagesController@store');
 });
 
 // public routing (tanpa login)
 $router->get('/public/posts', 'PublicController\PostsController@index');
 $router->get('/public/post/{id}', 'PublicController\PostsController@show');
 $router->get('/public/post/{postId}/comments', 'CommentsController@indexByPost');
+
+// profile routing (public)
+$router->get('/profile/{userId}', 'ProfilesController@show');
+$router->get('/profile/image/{imageName}', 'ProfilesController@image');
+
+// post image (public)
+$router->get('/post/image/{imageName}', 'PostImagesController@show');
 
